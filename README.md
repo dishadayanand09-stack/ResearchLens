@@ -8,9 +8,8 @@ every answer is grounded in cited evidence, and the system measures and
 exposes its own retrieval and generation quality instead of just producing
 plausible-sounding text.
 
-> Status: **Phase 0 complete** (architecture + scaffold). Built in phases —
-> see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full plan and
-> current status.
+> Status: core pipeline working: PDF upload, chunking, hybrid retrieval, reranking,
+> cited answers, evidence support, evaluation script, API and web page.
 
 ## Why this project exists
 
@@ -21,53 +20,35 @@ design in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Stack
 
-FastAPI · sentence-transformers · Chroma · BM25 (`rank_bm25`) ·
-cross-encoder reranking · OpenAI API · SQLite · Jupyter · React (later phase)
+FastAPI, sentence-transformers, NumPy vector search, BM25, cross-encoder reranking,
+OpenAI API (optional), SQLite.
 
-## Setup
+## Run
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate       # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env            # then add your OPENAI_API_KEY
-```
-
-Backend (once Phase 12 is built):
-```bash
+cp .env.example .env            # optional: add OPENAI_API_KEY
 uvicorn backend.app.api.main:app --reload
 ```
 
-## Repo structure
+Open http://127.0.0.1:8000. Without an API key, answers are the retrieved passages
+themselves, so their support score says nothing about answer quality.
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#4-repo-layout).
+## Test and evaluate
 
-## Evaluation methodology
+```bash
+python -m pytest
+python -m scripts.evaluate      # needs labelled questions in data/eval_dataset/
+```
 
-Every metric shown in the Evaluation Lab and Evidence Support score is
-computed from real experiments against a hand-curated eval set — nothing
-is hardcoded or invented. Full method: [`docs/EVALUATION_METHOD.md`](docs/EVALUATION_METHOD.md).
+## Limitations and roadmap
 
-## Roadmap
+- No results are published yet: the evaluation set still has to be labelled by hand.
+- Evidence support is a similarity heuristic with an untuned threshold, not accuracy.
+- Vectors are recomputed at startup (no Chroma persistence yet).
+- Planned: query routing, confidence score, paper comparison, contradiction detection,
+  research gaps, timeline, notebooks, React frontend, deployment.
 
-| Phase | What | Status |
-|---|---|---|
-| 0 | Architecture + repo scaffold | ✅ done |
-| 1 | Environment + dependency setup | ⏳ next |
-| 2 | PDF ingestion + metadata extraction | planned |
-| 3 | Structure-aware chunking (+ comparison) | planned |
-| 4 | Embeddings | planned |
-| 5 | Hybrid retrieval (vector + BM25) | planned |
-| 6 | Reranking | planned |
-| 7 | Grounded answer generation | planned |
-| 8 | Citation mapping + evidence support check | planned |
-| 9 | Evaluation lab (Recall@K, MRR, faithfulness) | planned |
-| 10 | Failure analysis dashboard | planned |
-| 11 | Contradiction detection, paper comparison, research gaps, timeline | planned |
-| 12 | FastAPI | planned |
-| 13 | Frontend | planned |
-| 14–16 | Testing, docs, deploy | planned |
-
-## License
-
-MIT (adjust as you prefer).
+See [architecture](docs/ARCHITECTURE.md) and [evaluation method](docs/EVALUATION_METHOD.md).

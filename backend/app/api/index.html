@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ResearchLens</title>
+<style>:root{color-scheme:light dark}body{font:16px/1.6 Georgia,serif;max-width:44rem;margin:2rem auto;padding:0 1rem}
+input,select,button{font:inherit;padding:.4rem}#q{width:100%;box-sizing:border-box}li{margin-bottom:.8rem}p{white-space:pre-wrap}</style>
+<h1>ResearchLens</h1><p>Ask your papers a question and check the evidence behind the answer.</p>
+<p><input type="file" id="f" accept=".pdf"> <button onclick="up()">Add paper</button></p>
+<input id="q" placeholder="What dataset did the authors use?" aria-label="Question">
+<p><select id="m" aria-label="Retrieval mode"><option>hybrid_rerank</option><option>hybrid</option><option>vector</option><option>bm25</option></select> <button onclick="ask()">Ask</button></p>
+<p id="s" role="status"></p><p id="a"></p><ol id="e"></ol>
+<script>
+const $=id=>document.getElementById(id);
+async function call(url,opt){$('s').textContent='Working…';try{const r=await fetch(url,opt),d=await r.json();if(!r.ok)throw Error(d.detail);$('s').textContent='';return d}catch(x){$('s').textContent=x.message}}
+async function up(){const b=new FormData();if(!$('f').files[0])return;b.append('file',$('f').files[0]);const d=await call('/papers',{method:'POST',body:b});if(d)$('s').textContent=`Added ${d.paper}`}
+async function ask(){const d=await call('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:$('q').value,mode:$('m').value})});if(!d)return;
+$('a').textContent=d.answer;$('s').textContent=`Estimated evidence support: ${d.support.support_percent}%`;
+$('e').replaceChildren(...d.evidence.map(c=>{const li=document.createElement('li');li.textContent=`${c.paper}, page ${c.page}, ${c.section}: ${c.text}`;return li}))}
+</script>
