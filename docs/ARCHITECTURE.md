@@ -7,7 +7,7 @@ questions across a small library of research papers where **every answer is
 grounded in retrieved evidence**, and the system **measures and reports its
 own retrieval/generation quality** instead of just producing plausible text.
 
-The thing that makes this defensible in an ATRISI interview is not the chat
+The thing that makes this defensible in a review is not the chat
 UI — it's that you can open the evaluation lab and say "here is Recall@5 for
 vector-only vs hybrid vs hybrid+rerank, measured on a 30-question eval set I
 built myself, and here is why hybrid+rerank won."
