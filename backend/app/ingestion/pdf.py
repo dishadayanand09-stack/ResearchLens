@@ -1,4 +1,6 @@
 """PDF -> pages of text."""
+from __future__ import annotations
+
 from pathlib import Path
 from pypdf import PdfReader
 
