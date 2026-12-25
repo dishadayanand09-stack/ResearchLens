@@ -48,3 +48,16 @@ def test_ask_endpoint(tmp_path, monkeypatch):
     response = TestClient(app).post("/ask", json={"question": "dogs bark", "mode": "hybrid"})
     app.dependency_overrides.clear()
     assert response.status_code == 200 and response.json()["evidence"][0]["id"] == "b"
+
+
+def test_papers_and_compare():
+    index = Index(fake_embed)
+    index.add(CHUNKS + [Chunk("c", "q", 1, "Intro", "dogs bark loudly")])
+    app.dependency_overrides[get_index] = lambda: index
+    client = TestClient(app)
+    listed = client.get("/papers").json()
+    compared = client.post("/compare", json={"question": "dogs bark", "mode": "hybrid"}).json()
+    app.dependency_overrides.clear()
+    assert listed == [{"paper": "p", "chunks": 2}, {"paper": "q", "chunks": 1}]
+    assert [r["paper"] for r in compared] == ["p", "q"]
+    assert compared[1]["evidence"][0]["text"] == "dogs bark loudly"

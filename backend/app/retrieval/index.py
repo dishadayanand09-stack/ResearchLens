@@ -42,7 +42,8 @@ class Index:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.path.write_text(json.dumps([asdict(c) for c in self.chunks]))
 
-    def search(self, query: str, mode: str = "hybrid_rerank", k: int = 5, pool: int = 20):
+    def search(self, query: str, mode: str = "hybrid_rerank", k: int = 5, pool: int = 20,
+               paper: str | None = None):
         """Return [(chunk, score)], best first."""
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
@@ -53,6 +54,9 @@ class Index:
         # Passages sharing no word with the query get no keyword rank.
         overlap = np.array([bool(terms & set(tokenize(c.text))) for c in self.chunks])
         kw = np.where(overlap, self.bm25.get_scores(tokenize(query)), -np.inf)
+        if paper is not None:
+            mine = np.array([c.paper == paper for c in self.chunks])
+            vec, kw = np.where(mine, vec, -np.inf), np.where(mine, kw, -np.inf)
         rankings = {"vector": [vec], "bm25": [kw]}.get(mode, [vec, kw])
         fused: dict[int, float] = {}
         for scores in rankings:

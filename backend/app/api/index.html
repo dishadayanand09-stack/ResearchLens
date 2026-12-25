@@ -37,8 +37,13 @@ button.ghost{background:transparent;border-color:var(--line);color:var(--text)}
 <p class="sub">Ask your papers a question and check the evidence behind the answer.</p>
 
 <div class="card">
-<h2>1. Add a paper</h2>
-<div class="row"><input type="file" id="f" accept=".pdf"><button onclick="up()">Add paper</button></div>
+<h2>Dashboard</h2>
+<div id="stats">No papers yet.</div>
+</div>
+
+<div class="card">
+<h2>1. Add papers</h2>
+<div class="row"><input type="file" id="f" accept=".pdf" multiple><button onclick="up()">Add papers</button></div>
 </div>
 
 <div class="card">
@@ -47,10 +52,16 @@ button.ghost{background:transparent;border-color:var(--line);color:var(--text)}
 <input id="q" placeholder="What dataset did the authors use?" aria-label="Question">
 <select id="m" aria-label="Retrieval mode"><option>hybrid_rerank</option><option>hybrid</option><option>vector</option><option>bm25</option></select>
 <button onclick="ask()">Ask</button>
+<button class="ghost" onclick="compare()">Compare papers</button>
 </div>
 </div>
 
 <p id="s" role="status"></p>
+
+<div class="card hide" id="cmpc">
+<h2>Comparison</h2>
+<div id="cmp"></div>
+</div>
 
 <div class="card hide" id="ans">
 <h2>Answer</h2>
@@ -68,7 +79,29 @@ button.ghost{background:transparent;border-color:var(--line);color:var(--text)}
 <script>
 const $=id=>document.getElementById(id);
 async function call(url,opt){$('s').textContent='Working…';try{const r=await fetch(url,opt),d=await r.json();if(!r.ok)throw Error(d.detail);$('s').textContent='';return d}catch(x){$('s').textContent=x.message}}
-async function up(){const b=new FormData();if(!$('f').files[0])return;b.append('file',$('f').files[0]);const d=await call('/papers',{method:'POST',body:b});if(d)$('s').textContent='Added '+d.paper}
+function box(title,text){const d=document.createElement('div');d.className='ev';const h=document.createElement('b');h.textContent=title;const t=document.createElement('p');t.textContent=text;d.append(h,t);return d}
+async function stats(){
+ const d=await (await fetch('/papers')).json();
+ if(!d.length)return;
+ const total=d.reduce((n,p)=>n+p.chunks,0);
+ $('stats').replaceChildren(box(d.length+' papers, '+total+' chunks',d.map(p=>p.paper+' ('+p.chunks+')').join(', ')))
+}
+async function up(){
+ const added=[],failed=[];
+ for(const file of $('f').files){
+  const b=new FormData();b.append('file',file);
+  const d=await call('/papers',{method:'POST',body:b});
+  if(d)added.push(d.paper);else failed.push(file.name+': '+$('s').textContent)
+ }
+ $('s').textContent=['Added '+added.length+' paper(s).',...failed].join(' ');
+ await stats()
+}
+async function compare(){
+ const d=await call('/compare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:$('q').value,mode:$('m').value})});
+ if(!d)return;
+ $('cmpc').classList.remove('hide');
+ $('cmp').replaceChildren(...d.flatMap(p=>p.evidence.length?p.evidence.map(c=>box(p.paper+', page '+c.page,c.text)):[box(p.paper,'No matching passage.')]))
+}
 async function ask(){
  const d=await call('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:$('q').value,mode:$('m').value})});
  if(!d)return;
@@ -85,6 +118,7 @@ async function ask(){
   const t=document.createElement('p');t.textContent=c.text;
   box.append(h,t);return box}))
 }
+stats();
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')ask()});
 </script>
 </body>

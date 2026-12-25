@@ -1,5 +1,6 @@
 import re
 import shutil
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
@@ -32,6 +33,26 @@ class Question(BaseModel):
 @app.get("/")
 def home():
     return FileResponse(Path(__file__).with_name("index.html"))
+
+
+@app.get("/papers")
+def papers(index: Index = Depends(get_index)):
+    counts = Counter(c.paper for c in index.chunks)
+    return [{"paper": p, "chunks": n} for p, n in sorted(counts.items())]
+
+
+@app.post("/compare")
+def compare(body: Question, index: Index = Depends(get_index)):
+    """Top passages from each paper for the same question, side by side."""
+    if body.mode not in MODES:
+        raise HTTPException(400, f"mode must be one of {MODES}")
+    names = sorted({c.paper for c in index.chunks})
+    if len(names) < 2:
+        raise HTTPException(400, "Add at least two papers to compare.")
+    return [{"paper": name,
+             "evidence": [{"page": c.page, "section": c.section, "text": c.text}
+                          for c, _ in index.search(body.question, body.mode, 2, paper=name)]}
+            for name in names]
 
 
 @app.post("/papers")
