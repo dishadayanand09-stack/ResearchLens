@@ -16,7 +16,7 @@ h1 span{color:var(--accent)}
 h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 .8rem}
 .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
 input,select,button{font:inherit;border-radius:10px;border:1px solid var(--line);background:#0f172a;color:var(--text);padding:.6rem .8rem}
-#q{flex:1;min-width:14rem}
+#q,#cq{flex:1;min-width:14rem}
 button{background:var(--accent);border-color:var(--accent);color:#fff;cursor:pointer;font-weight:600}
 button:hover{filter:brightness(1.15)}
 button.ghost{background:transparent;border-color:var(--line);color:var(--text)}
@@ -28,7 +28,13 @@ button.ghost{background:transparent;border-color:var(--line);color:var(--text)}
 .ev{border-left:3px solid var(--accent);padding:.6rem .9rem;margin-bottom:.8rem;background:#0f172a;border-radius:0 10px 10px 0}
 .ev b{display:block;font-size:.85rem;color:var(--accent);margin-bottom:.2rem}
 .ev p{margin:0;font-size:.95rem}
-.hide{display:none}
+.hide{display:none!important}
+.tile{display:block;color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:14px;padding:1.4rem;margin-bottom:1rem}
+.tile:hover,.tile:focus-visible{border-color:var(--accent)}
+.tile strong{display:block;font-size:1.25rem}.tile span{color:var(--muted)}
+.back{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;height:2.6rem;margin-bottom:1rem;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:50%;text-decoration:none}.back:hover,.back:focus-visible{border-color:var(--accent);color:var(--accent)}
+.nums{display:flex;gap:1rem;flex-wrap:wrap}.num{flex:1;min-width:8rem}.num b{display:block;font-size:2rem}
+.chart{margin-bottom:.8rem;overflow-wrap:anywhere}.chart i{display:block;height:12px;background:var(--accent);border-radius:99px}
 </style>
 </head>
 <body>
@@ -36,90 +42,83 @@ button.ghost{background:transparent;border-color:var(--line);color:var(--text)}
 <h1>Research<span>Lens</span></h1>
 <p class="sub">Ask your papers a question and check the evidence behind the answer.</p>
 
-<div class="card">
-<h2>Dashboard</h2>
-<div id="stats">No papers yet.</div>
-</div>
+<section id="home">
+<a class="tile" href="#dashboard"><strong>Dashboard</strong><span>See your papers and add new ones</span></a>
+<a class="tile" href="#assistant"><strong>Research Assistant</strong><span>Ask a question and check the evidence</span></a>
+<a class="tile" href="#compare"><strong>Paper Comparison</strong><span>See what each paper says about one question</span></a>
+</section>
 
-<div class="card">
-<h2>1. Add papers</h2>
-<div class="row"><input type="file" id="f" accept=".pdf" multiple><button onclick="up()">Add papers</button></div>
-</div>
-
-<div class="card">
-<h2>2. Ask a question</h2>
-<div class="row">
-<input id="q" placeholder="What dataset did the authors use?" aria-label="Question">
-<select id="m" aria-label="Retrieval mode"><option>hybrid_rerank</option><option>hybrid</option><option>vector</option><option>bm25</option></select>
-<button onclick="ask()">Ask</button>
-<button class="ghost" onclick="compare()">Compare papers</button>
-</div>
-</div>
-
+<a class="back hide" id="back" href="#home"aria-label="Back to home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
 <p id="s" role="status"></p>
 
-<div class="card hide" id="cmpc">
-<h2>Comparison</h2>
-<div id="cmp"></div>
-</div>
+<section id="dashboard" class="hide">
+<div class="card nums"><div class="num"><b id="np">0</b>Papers</div><div class="num"><b id="nc">0</b>Chunks</div><div class="num"><b id="na">0</b>Average chunks per paper</div></div>
+<div class="card"><h2>Add papers</h2><div class="row"><input type="file" id="f" accept=".pdf" multiple><button onclick="up()">Add papers</button></div></div>
+<div class="card"><h2>Chunks in each paper</h2><div id="chart">No papers yet.</div></div>
+</section>
 
-<div class="card hide" id="ans">
-<h2>Answer</h2>
-<div id="answer"></div>
-<div class="bar"><div id="fill"></div></div>
-<div class="hint" id="sup"></div>
-</div>
+<section id="assistant" class="hide">
+<div class="card"><h2>Ask a question</h2><div class="row">
+<input id="q" placeholder="What dataset did the authors use?" aria-label="Question">
+<select id="m" aria-label="Retrieval mode"><option value="hybrid_rerank">Best match</option><option value="hybrid">Meaning and words</option><option value="vector">Meaning only</option><option value="bm25">Exact words</option></select>
+<button onclick="ask()">Ask</button></div></div>
+<div class="card hide" id="ans"><h2>Answer</h2><div id="answer"></div><div class="bar"><div id="fill"></div></div><div class="hint" id="sup"></div></div>
+<div class="card hide" id="evc"><h2>Evidence</h2><div id="e"></div></div>
+</section>
 
-<div class="card hide" id="evc">
-<h2>Evidence</h2>
-<div id="e"></div>
-</div>
+<section id="compare" class="hide">
+<div class="card"><h2>Compare papers</h2><div class="row">
+<input id="cq" class="wide" placeholder="What method does each paper use?" aria-label="Comparison question">
+<button onclick="compare()">Compare</button></div></div>
+<div class="card hide" id="cmpc"><h2>Comparison</h2><div id="cmp"></div></div>
+</section>
 </main>
-
 <script>
 const $=id=>document.getElementById(id);
+const pages=['home','dashboard','assistant','compare'];
+function show(){
+ const p=pages.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+ pages.forEach(n=>$(n).classList.toggle('hide',n!==p));
+ $('back').classList.toggle('hide',p==='home');
+ $('s').textContent='';
+ if(p==='dashboard')stats();
+}
 async function call(url,opt){$('s').textContent='Working…';try{const r=await fetch(url,opt),d=await r.json();if(!r.ok)throw Error(d.detail);$('s').textContent='';return d}catch(x){$('s').textContent=x.message}}
-function box(title,text){const d=document.createElement('div');d.className='ev';const h=document.createElement('b');h.textContent=title;const t=document.createElement('p');t.textContent=text;d.append(h,t);return d}
+const post=q=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,mode:$('m').value})});
+function el(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n}
+function box(title,text){const d=el('div','','ev');d.append(el('b',title),el('p',text));return d}
 async function stats(){
  const d=await (await fetch('/papers')).json();
- if(!d.length)return;
- const total=d.reduce((n,p)=>n+p.chunks,0);
- $('stats').replaceChildren(box(d.length+' papers, '+total+' chunks',d.map(p=>p.paper+' ('+p.chunks+')').join(', ')))
+ const total=d.reduce((n,p)=>n+p.chunks,0),max=Math.max(...d.map(p=>p.chunks));
+ $('np').textContent=d.length;$('nc').textContent=total;$('na').textContent=d.length?Math.round(total/d.length):0;
+ if(d.length)$('chart').replaceChildren(...d.map(p=>{const r=el('div','','chart'),bar=el('i','');bar.style.width=(p.chunks/max*100)+'%';r.append(el('div',p.paper+' ('+p.chunks+')'),bar);return r}));
 }
 async function up(){
- const added=[],failed=[];
+ let added=0;const failed=[];
  for(const file of $('f').files){
   const b=new FormData();b.append('file',file);
-  const d=await call('/papers',{method:'POST',body:b});
-  if(d)added.push(d.paper);else failed.push(file.name+': '+$('s').textContent)
+  if(await call('/papers',{method:'POST',body:b}))added++;else failed.push(file.name+': '+$('s').textContent);
  }
- $('s').textContent=['Added '+added.length+' paper(s).',...failed].join(' ');
- await stats()
-}
-async function compare(){
- const d=await call('/compare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:$('q').value,mode:$('m').value})});
- if(!d)return;
- $('cmpc').classList.remove('hide');
- $('cmp').replaceChildren(...d.flatMap(p=>p.evidence.length?p.evidence.map(c=>box(p.paper+', page '+c.page,c.text)):[box(p.paper,'No matching passage.')]))
+ $('s').textContent=['Added '+added+' paper(s).',...failed].join(' ');
+ await stats();
 }
 async function ask(){
- const d=await call('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:$('q').value,mode:$('m').value})});
- if(!d)return;
- $('answer').textContent=d.answer;
+ const d=await call('/ask',post($('q').value));if(!d)return;
  const p=d.support.support_percent;
- $('fill').style.width=p+'%';
- $('fill').style.background=p>=60?'var(--good)':'var(--warn)';
+ $('answer').textContent=d.answer;
+ $('fill').style.width=p+'%';$('fill').style.background=p>=60?'var(--good)':'var(--warn)';
  $('sup').textContent='Estimated evidence support: '+p+'%';
- $('ans').classList.remove('hide');
- $('evc').classList.remove('hide');
- $('e').replaceChildren(...d.evidence.map(c=>{
-  const box=document.createElement('div');box.className='ev';
-  const h=document.createElement('b');h.textContent=c.paper+', page '+c.page+', '+c.section;
-  const t=document.createElement('p');t.textContent=c.text;
-  box.append(h,t);return box}))
+ $('ans').classList.remove('hide');$('evc').classList.remove('hide');
+ $('e').replaceChildren(...d.evidence.map(c=>box(c.paper+', page '+c.page+', '+c.section,c.text)));
 }
-stats();
+async function compare(){
+ const d=await call('/compare',post($('cq').value));if(!d)return;
+ $('cmpc').classList.remove('hide');
+ $('cmp').replaceChildren(...d.flatMap(p=>p.evidence.length?p.evidence.map(c=>box(p.paper+', page '+c.page,c.text)):[box(p.paper,'No matching passage.')]));
+}
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')ask()});
+$('cq').addEventListener('keydown',e=>{if(e.key==='Enter')compare()});
+addEventListener('hashchange',show);show();
 </script>
 </body>
 </html>
